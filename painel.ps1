@@ -129,7 +129,7 @@ $psCol = [powershell]::Create(); $psCol.Runspace = $rs
             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#1b3d33"/></Trigger>
-            <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.6"/></Trigger>
+            <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.6"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.4"/></Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate></Setter.Value></Setter>
     </Style>
@@ -141,10 +141,11 @@ $psCol = [powershell]::Create(); $psCol.Runspace = $rs
             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#7dffe0"/></Trigger>
-            <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.7"/></Trigger>
+            <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.7"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.3"/></Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate></Setter.Value></Setter>
     </Style>
+    <Style x:Key="Campo" TargetType="TextBox"><Setter Property="Background" Value="#0b211a"/><Setter Property="Foreground" Value="#e9fff7"/><Setter Property="BorderBrush" Value="#24584a"/><Setter Property="Padding" Value="6,4"/><Setter Property="CaretBrush" Value="#38f5c8"/><Setter Property="FontSize" Value="12"/></Style>
     <Style x:Key="Rot" TargetType="TextBlock"><Setter Property="Foreground" Value="#7fa89b"/><Setter Property="FontSize" Value="11"/></Style>
     <Style x:Key="Val" TargetType="TextBlock"><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="13"/><Setter Property="Margin" Value="0,1,0,8"/></Style>
     <Style x:Key="Big" TargetType="TextBlock"><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="22"/><Setter Property="HorizontalAlignment" Value="Center"/></Style>
@@ -201,6 +202,7 @@ $psCol = [powershell]::Create(); $psCol.Runspace = $rs
             </StackPanel>
           </StackPanel>
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,12,0" VerticalAlignment="Center">
+            <Button x:Name="BUpd" Style="{StaticResource Btn}" Background="#3a2a08" Visibility="Collapsed" Height="28" Width="92" Margin="2,0" Padding="8,0" FontSize="11.5" Foreground="#f5c038" ToolTip="Tem versão nova! Clique para ver."><TextBlock><Run Text="&#xE896;" FontFamily="Segoe MDL2 Assets"/><Run Text=" Atualizar"/></TextBlock></Button>
             <Button x:Name="BAval" Style="{StaticResource Btn}" Background="Transparent" Width="32" Height="28" Margin="2,0" Content="&#xE734;" FontFamily="Segoe MDL2 Assets" FontSize="12" Foreground="#f5c542" ToolTip="Avaliar o programa (estrelas e comentário)"/>
             <Button x:Name="BPin" Style="{StaticResource Btn}" Background="Transparent" Width="32" Height="28" Margin="2,0" Content="&#xE718;" FontFamily="Segoe MDL2 Assets" FontSize="12" Foreground="#38f5c8" ToolTip="Fixar sempre por cima das outras janelas (ligado)"/>
             <Button x:Name="BCfg" Style="{StaticResource Btn}" Background="Transparent" Width="32" Height="28" Margin="2,0" Content="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="12" ToolTip="Configurações"/>
@@ -362,9 +364,20 @@ $psCol = [powershell]::Create(); $psCol.Runspace = $rs
             </StackPanel>
 
             <!-- CONFIGURACOES -->
-            <ScrollViewer x:Name="PConfig" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-              <StackPanel>
-                <TextBlock Text="Configurações" FontWeight="Bold" FontSize="14" Margin="0,0,0,8"/>
+            <Grid x:Name="PConfig" Visibility="Collapsed">
+              <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+              <DockPanel Margin="0,0,0,10">
+                <TextBlock Text="Configurações" FontWeight="Bold" FontSize="14" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <UniformGrid x:Name="Abas" Columns="4">
+                  <Button x:Name="TabGeral" Style="{StaticResource Btn}" Height="28" Margin="2,0" FontSize="11.5" Content="Geral" Tag="Geral"/>
+                  <Button x:Name="TabAtu" Style="{StaticResource Btn}" Height="28" Margin="2,0" FontSize="11.5" Content="Atualizações" Tag="Atu"/>
+                  <Button x:Name="TabAval" Style="{StaticResource Btn}" Height="28" Margin="2,0" FontSize="11.5" Content="Avaliar ★" Tag="Aval"/>
+                  <Button x:Name="TabSobre" Style="{StaticResource Btn}" Height="28" Margin="2,0" FontSize="11.5" Content="Sobre" Tag="Sobre"/>
+                </UniformGrid>
+              </DockPanel>
+
+              <ScrollViewer x:Name="CfgGeral" Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
                 <TextBlock Text="Círculos que aparecem no topo" Style="{StaticResource Rot}" Margin="0,0,0,4"/>
                 <WrapPanel x:Name="CfgCirc" Margin="0,0,0,10"/>
                 <TextBlock Text="Ao abrir o programa" Style="{StaticResource Rot}" Margin="0,0,0,4"/>
@@ -381,10 +394,74 @@ $psCol = [powershell]::Create(); $psCol.Runspace = $rs
                 </UniformGrid>
                 <CheckBox x:Name="CBoot" Content="Abrir junto com o Windows" Foreground="#e9fff7" Margin="0,0,0,6" ToolTip="Cria um atalho na pasta Inicializar do seu usuário"/>
                 <TextBlock Style="{StaticResource Rot}" TextWrapping="Wrap" Margin="0,8,0,0" Text="As mudanças são salvas na hora. Clique em um círculo para voltar."/>
-              </StackPanel>
-            </ScrollViewer>
+                </StackPanel>
+              </ScrollViewer>
 
-            <!-- ARMAZENAMENTO -->
+              <ScrollViewer x:Name="CfgAtu" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                  <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                      <TextBlock x:Name="UTit" FontWeight="Bold" FontSize="14" Text="Verificando atualizações..."/>
+                      <TextBlock x:Name="UDet" Style="{StaticResource Rot}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                    </StackPanel>
+                  </Border>
+                  <Border x:Name="UNotasBox" Style="{StaticResource Card}" Visibility="Collapsed">
+                    <StackPanel>
+                      <TextBlock Text="O que há de novo" Style="{StaticResource Rot}"/>
+                      <TextBlock x:Name="UNotas" TextWrapping="Wrap" FontSize="12" Margin="0,4,0,0"/>
+                    </StackPanel>
+                  </Border>
+                  <StackPanel x:Name="UProg" Visibility="Collapsed" Margin="0,0,0,8">
+                    <ProgressBar x:Name="UBar" Height="8" Minimum="0" Maximum="100" Foreground="#38f5c8" Background="#123128" BorderThickness="0"/>
+                    <TextBlock x:Name="UProgTxt" Style="{StaticResource Rot}" Margin="0,4,0,0"/>
+                  </StackPanel>
+                  <UniformGrid Columns="2" Margin="0,0,0,10">
+                    <Button x:Name="BAtualizar" Style="{StaticResource BtnPri}" Height="34" Margin="0,0,4,0" FontSize="12.5" Content="Atualizar agora" IsEnabled="False" ToolTip="Baixa a versão nova do GitHub oficial do projeto e reabre o programa"/>
+                    <Button x:Name="BVerificar" Style="{StaticResource Btn}" Background="#123128" Height="34" Margin="4,0,0,0" FontSize="12.5" Content="Verificar agora"/>
+                  </UniformGrid>
+                  <CheckBox x:Name="CAutoUpd" Content="Avisar quando tiver versão nova" Foreground="#e9fff7" Margin="0,0,0,8" ToolTip="Consulta o GitHub ao abrir e a cada 6 horas. Não envia nenhum dado seu."/>
+                  <TextBlock Style="{StaticResource Rot}" TextWrapping="Wrap" Text="A verificação só consulta a página pública de versões do projeto no GitHub. Nenhuma informação sua é enviada."/>
+                </StackPanel>
+              </ScrollViewer>
+
+              <ScrollViewer x:Name="CfgAval" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                  <TextBlock Text="O que você achou do programa?" FontWeight="Bold" FontSize="14"/>
+                  <StackPanel x:Name="AvEstrelas" Orientation="Horizontal" Margin="0,4,0,0"/>
+                  <TextBlock x:Name="AvNota" Style="{StaticResource Rot}" Text="Clique nas estrelas para dar sua nota" Margin="0,0,0,8"/>
+                  <TextBlock Text="Sua avaliação" Style="{StaticResource Rot}"/>
+                  <TextBox x:Name="AvTexto" Style="{StaticResource Campo}" Height="60" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Margin="0,3,0,8"/>
+                  <UniformGrid Columns="2">
+                    <StackPanel Margin="0,0,4,0"><TextBlock Text="Nome (opcional)" Style="{StaticResource Rot}"/><TextBox x:Name="AvNome" Style="{StaticResource Campo}" Margin="0,3,0,8"/></StackPanel>
+                    <StackPanel Margin="4,0,0,0"><TextBlock Text="E-mail ou telefone (opcional)" Style="{StaticResource Rot}"/><TextBox x:Name="AvContato" Style="{StaticResource Campo}" Margin="0,3,0,8"/></StackPanel>
+                  </UniformGrid>
+                  <TextBlock TextWrapping="Wrap" FontSize="10.5" Foreground="#f5c038" Margin="0,0,0,8" Text="A avaliação fica pública no GitHub, inclusive o nome e o contato que você escrever. Para enviar é preciso estar logado no GitHub (conta grátis)."/>
+                  <Button x:Name="AvEnviar" Style="{StaticResource BtnPri}" Height="34" FontSize="12.5" Content="Continuar no GitHub ↗"/>
+                </StackPanel>
+              </ScrollViewer>
+
+              <ScrollViewer x:Name="CfgSobre" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                  <Border x:Name="SobreSite" Style="{StaticResource Card}" Cursor="Hand" Padding="14,12" ToolTip="Abrir o site da NascimentoDev">
+                    <DockPanel>
+                      <Image x:Name="SobreLogo" Width="52" Height="52" Margin="0,0,14,0"/>
+                      <StackPanel VerticalAlignment="Center">
+                        <TextBlock FontSize="18" FontWeight="Bold"><Run Text="Nascimento"/><Run Text="Dev" Foreground="#38f5c8"/></TextBlock>
+                        <TextBlock Style="{StaticResource Rot}" TextWrapping="Wrap" Text="Sites e programas feitos sob medida. Conheça nosso trabalho ↗"/>
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                  <UniformGrid Columns="2" Margin="0,0,0,8">
+                    <Button x:Name="BSobrePag" Style="{StaticResource Btn}" Background="#123128" Height="34" Margin="0,0,4,0" FontSize="12" Content="Página do programa ↗"/>
+                    <Button x:Name="BSobreGit" Style="{StaticResource Btn}" Background="#123128" Height="34" Margin="4,0,0,0" FontSize="12" Content="Código no GitHub ↗"/>
+                  </UniformGrid>
+                  <TextBlock x:Name="SobreVer" Style="{StaticResource Rot}" TextWrapping="Wrap"/>
+                  <TextBlock Style="{StaticResource Rot}" TextWrapping="Wrap" Margin="0,6,0,0" Text="Grátis e de código aberto (licença MIT). Cloudflare, WARP e AdGuard são marcas de seus donos; este programa não é afiliado a eles."/>
+                </StackPanel>
+              </ScrollViewer>
+            </Grid>
+
+<!-- ARMAZENAMENTO -->
             <Grid x:Name="PArmaz" Visibility="Collapsed">
               <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
               <UniformGrid Columns="3" Margin="0,0,0,8">
@@ -445,7 +522,7 @@ function Novo-IconeLogo([int]$px = 64) {
 }
 $ICONE = Novo-IconeLogo 64
 $win.Icon = $ICONE
-$VERSAO = '1.2'
+$VERSAO = '1.3'
 $ui = @{}
 $xaml.SelectNodes('//*[@*[local-name()="Name"]]') | ForEach-Object { $n = $_.GetAttribute('Name', 'http://schemas.microsoft.com/winfx/2006/xaml'); if ($n) { $ui[$n] = $win.FindName($n) } }
 
@@ -740,6 +817,8 @@ $win.Icon = $rtb
 $timer = New-Object Windows.Threading.DispatcherTimer
 $timer.Interval = [TimeSpan]::FromMilliseconds(1000)
 $timer.Add_Tick({
+    try { Render-Atualizacao } catch {}
+    if ($cfg.AutoUpd -and ((Get-Date) - $script:updChecado).TotalHours -ge 6) { Verificar-Atualizacao }
     for ($q = $script:tarefas.Count - 1; $q -ge 0; $q--) { $tk = $script:tarefas[$q]; if ($tk.H.IsCompleted) { $r = $null; try { $r = $tk.PS.EndInvoke($tk.H) } catch {}; $tk.PS.Dispose(); $script:tarefas.RemoveAt($q); try { & $tk.Fim $r } catch {} } }
     if ($sync.Data) { Render-Ferramentas $sync.Data }
     if ($script:limp -and $script:limp.H.IsCompleted) {
@@ -872,8 +951,8 @@ $EH_EXE = [IO.Path]::GetFileNameWithoutExtension($procArq) -notmatch '^(powershe
 $PASTA = if ($EH_EXE) { Split-Path $procArq } else { $PSScriptRoot }
 $cfgArq = Join-Path $PASTA 'config.json'
 $todos = @('Rede','RAM','CPU','GPU','Disco','Armazenamento')
-$cfg = @{ Circulos = $todos; Modo = 'full'; Topo = $true }
-if (Test-Path $cfgArq) { try { $j = Get-Content $cfgArq -Raw | ConvertFrom-Json; if ($j.Circulos) { $cfg.Circulos = @($j.Circulos) }; if ($j.Modo) { $cfg.Modo = $j.Modo }; if ($null -ne $j.Topo) { $cfg.Topo = [bool]$j.Topo }; if ($j.DnsAnt) { $cfg.DnsAnt = @($j.DnsAnt | ForEach-Object { @{ If = $_.If; V4 = $_.V4; V6 = $_.V6 } }) } } catch {} }
+$cfg = @{ Circulos = $todos; Modo = 'full'; Topo = $true; AutoUpd = $true }
+if (Test-Path $cfgArq) { try { $j = Get-Content $cfgArq -Raw | ConvertFrom-Json; if ($j.Circulos) { $cfg.Circulos = @($j.Circulos) }; if ($j.Modo) { $cfg.Modo = $j.Modo }; if ($null -ne $j.Topo) { $cfg.Topo = [bool]$j.Topo }; if ($null -ne $j.AutoUpd) { $cfg.AutoUpd = [bool]$j.AutoUpd }; if ($j.DnsAnt) { $cfg.DnsAnt = @($j.DnsAnt | ForEach-Object { @{ If = $_.If; V4 = $_.V4; V6 = $_.V6 } }) } } catch {} }
 $atalho = Join-Path ([Environment]::GetFolderPath('Startup')) 'NascimentoDev Hardware Monitor.lnk'
 function Salvar-Cfg { $cfg | ConvertTo-Json -Depth 4 | Set-Content $cfgArq -Encoding UTF8 }
 function Aplicar-Circulos {
@@ -903,66 +982,161 @@ $ui.CBoot.Add_Click({
         Msg 'Vai abrir junto com o Windows.'
     } else { Remove-Item $atalho -ErrorAction SilentlyContinue; Msg 'Não abre mais com o Windows.' }
 })
-$ui.BCfg.Add_Click({ if ($script:modo -eq 'compact') { Trocar-Modo 'full' }; if ($script:sel -eq 'Config') { Aplicar-Circulos; Selecionar @($todos | Where-Object { $cfg.Circulos -contains $_ })[0] } else { Selecionar 'Config' } })
+$ui.BCfg.Add_Click({ if ($script:modo -eq 'compact') { Trocar-Modo 'full' }; if ($script:sel -eq 'Config') { Aplicar-Circulos; Selecionar @($todos | Where-Object { $cfg.Circulos -contains $_ })[0] } else { Selecionar 'Config'; Mostrar-Aba 'Geral' } })
 function Aplicar-Cfg {
     $ui.CfgCirc.Children | ForEach-Object { $_.IsChecked = ($cfg.Circulos -contains $_.Tag) }
     $ui[@{ full = 'RFull'; compact = 'RComp'; mini = 'RMini' }[$cfg.Modo]].IsChecked = $true
     $ui.CTop.IsChecked = $cfg.Topo; $win.Topmost = $cfg.Topo; $ui.BPin.Foreground = B $(if ($cfg.Topo) { $CIANO } else { $SUAVE })
     $ui.CBoot.IsChecked = (Test-Path $atalho)
+    $ui.CAutoUpd.IsChecked = $cfg.AutoUpd; Mostrar-Aba 'Geral'
+    if (-not $cfg.AutoUpd) { $ui.UTit.Text = 'Aviso automático desligado'; $ui.UDet.Text = 'Clique em Verificar agora para procurar versão nova.' }
     $script:cfgPronto = $true
     Selecionar @($todos | Where-Object { $cfg.Circulos -contains $_ })[0]; Aplicar-Circulos
     if ($cfg.Modo -ne 'full') { Trocar-Modo $cfg.Modo }
 }
-function Abrir-Avaliacao {
-    $xa = @"
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Avaliar o NascimentoDev Hardware Monitor" Width="380" SizeToContent="Height" WindowStartupLocation="CenterScreen"
-        ResizeMode="NoResize" Background="#06150f" Foreground="#e6fff6" FontFamily="Segoe UI" Topmost="True">
-  <Window.Resources>
-    <Style TargetType="TextBox"><Setter Property="Background" Value="#0b211a"/><Setter Property="Foreground" Value="#e6fff6"/><Setter Property="BorderBrush" Value="#24584a"/><Setter Property="Padding" Value="6,4"/><Setter Property="CaretBrush" Value="#38f5c8"/><Setter Property="Margin" Value="0,3,0,10"/></Style>
-    <Style x:Key="AvR" TargetType="TextBlock"><Setter Property="Foreground" Value="#9fc9bb"/><Setter Property="FontSize" Value="12"/></Style>
-  </Window.Resources>
-  <StackPanel Margin="20">
-    <TextBlock Style="{StaticResource AvR}" Text="O que você achou do programa?" FontSize="16" FontWeight="Bold" Foreground="#e6fff6"/>
-    <StackPanel x:Name="Estrelas" Orientation="Horizontal" Margin="0,10,0,4"/>
-    <TextBlock Style="{StaticResource AvR}" x:Name="NotaTxt" Text="Clique nas estrelas para dar sua nota" Margin="0,0,0,12"/>
-    <TextBlock Style="{StaticResource AvR}" Text="Sua avaliação"/>
-    <TextBox x:Name="Texto" Height="90" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"/>
-    <TextBlock Style="{StaticResource AvR}" Text="Seu nome (opcional)"/>
-    <TextBox x:Name="Nome"/>
-    <TextBlock Style="{StaticResource AvR}" Text="E-mail ou telefone para retorno (opcional)"/>
-    <TextBox x:Name="Contato"/>
-    <TextBlock Style="{StaticResource AvR}" TextWrapping="Wrap" FontSize="11" Foreground="#e0a040" Margin="0,0,0,12"
-      Text="Atenção: a avaliação é publicada no GitHub e fica visível para todo mundo, inclusive o nome e o contato que você escrever. Para enviar é preciso estar logado no GitHub (conta grátis)."/>
-    <Button x:Name="Enviar" Content="Continuar no GitHub ↗" Height="34" Background="#38f5c8" Foreground="#06150f" FontWeight="Bold" BorderThickness="0" Cursor="Hand"/>
-  </StackPanel>
-</Window>
-"@
-    $w = [Windows.Markup.XamlReader]::Parse($xa)
-    $est = $w.FindName('Estrelas'); $nt = $w.FindName('NotaTxt')
-    $nomes = 'Muito ruim','Ruim','Ok','Bom','Excelente'
-    $script:avNota = 0
-    $pintar = { param($n) $i = 0; foreach ($b in $est.Children) { $i++; $b.Foreground = if ($i -le $n) { '#f5c542' } else { '#2a4a40' } } }
-    for ($k = 1; $k -le 5; $k++) {
-        $b = New-Object Windows.Controls.Button
-        $b.Content = [char]0x2605; $b.FontSize = 30; $b.Background = 'Transparent'; $b.BorderThickness = 0
-        $b.Foreground = '#2a4a40'; $b.Cursor = 'Hand'; $b.Padding = '2,0'; $b.Tag = $k
-        $b.Add_Click({ param($s) $script:avNota = [int]$s.Tag; & $pintar $script:avNota; $nt.Text = "$($script:avNota) de 5 · $($nomes[$script:avNota-1])" }.GetNewClosure())
-        [void]$est.Children.Add($b)
+$REPO = 'adriannascimentodev/hardware-monitor'
+$SITE = 'https://adriannascimentodev.github.io/'
+$PAG = 'https://adriannascimentodev.github.io/hardware-monitor/'
+
+function Mostrar-Aba($nome) {
+    if ($script:sel -ne 'Config') { if ($script:modo -eq 'compact') { Trocar-Modo 'full' }; Selecionar 'Config' }
+    foreach ($ab in 'Geral', 'Atu', 'Aval', 'Sobre') {
+        $on = $ab -eq $nome
+        $ui["Cfg$ab"].Visibility = $(if ($on) { 'Visible' } else { 'Collapsed' })
+        $ui["Tab$ab"].Background = B $(if ($on) { '#1b3d33' } else { '#0b211a' })
+        $ui["Tab$ab"].Foreground = B $(if ($on) { $CIANO } else { $TEXTO })
     }
-    $w.FindName('Enviar').Add_Click({
-        if ($script:avNota -eq 0) { $nt.Text = 'Escolha de 1 a 5 estrelas antes de continuar'; $nt.Foreground = '#e0a040'; return }
-        $n = $script:avNota
-        $titulo = 'Avaliação: ' + ([string][char]0x2605 * $n) + " ($n/5)"
-        $corpo = "**Nota:** $n de 5 ($($nomes[$n-1]))`n`n**Avaliação:**`n$($w.FindName('Texto').Text.Trim())`n`n"
-        $nm = $w.FindName('Nome').Text.Trim(); $ct = $w.FindName('Contato').Text.Trim()
-        if ($nm) { $corpo += "**Nome:** $nm`n" }
-        if ($ct) { $corpo += "**Contato:** $ct`n" }
-        $corpo += "`n_Enviado pelo programa, versão $VERSAO._"
-        $u = 'https://github.com/adriannascimentodev/hardware-monitor/issues/new?labels=avalia%C3%A7%C3%A3o&title=' + [uri]::EscapeDataString($titulo) + '&body=' + [uri]::EscapeDataString($corpo)
-        Start-Process $u; $w.Close()
-    }.GetNewClosure())
-    $w.Icon = $ICONE; $w.Owner = $win; [void]$w.ShowDialog()
+    $script:aba = $nome
+    if ($nome -eq 'Atu' -and $script:updChecado -eq [datetime]::MinValue) { Verificar-Atualizacao -Manual }
+}
+foreach ($ab in 'Geral', 'Atu', 'Aval', 'Sobre') { $ui["Tab$ab"].Add_Click({ param($s) Mostrar-Aba $s.Tag }) }
+function Abrir-Avaliacao { Mostrar-Aba 'Aval' }
+
+# --- avaliação ---
+$AVNOMES = 'Muito ruim', 'Ruim', 'Ok', 'Bom', 'Excelente'
+$script:avNota = 0
+for ($k = 1; $k -le 5; $k++) {
+    $sb = New-Object Windows.Controls.Button
+    $sb.Content = [string][char]0x2605; $sb.FontSize = 28; $sb.Background = 'Transparent'; $sb.BorderThickness = 0
+    $sb.Foreground = (B '#2a4a40'); $sb.Cursor = 'Hand'; $sb.Padding = '2,0'; $sb.Tag = $k; $sb.Focusable = $false
+    $sb.Template = [Windows.Markup.XamlReader]::Parse('<ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" TargetType="Button"><ContentPresenter Margin="{TemplateBinding Padding}"/></ControlTemplate>')
+    $sb.Add_Click({ param($s)
+        $script:avNota = [int]$s.Tag; $i = 0
+        foreach ($e in $ui.AvEstrelas.Children) { $i++; $e.Foreground = B $(if ($i -le $script:avNota) { '#f5c542' } else { '#2a4a40' }) }
+        $ui.AvNota.Text = "$($script:avNota) de 5 · $($AVNOMES[$script:avNota - 1])"; $ui.AvNota.Foreground = B $SUAVE })
+    [void]$ui.AvEstrelas.Children.Add($sb)
+}
+$ui.AvEnviar.Add_Click({
+    if ($script:avNota -eq 0) { $ui.AvNota.Text = 'Escolha de 1 a 5 estrelas antes de continuar'; $ui.AvNota.Foreground = B $AMAR; return }
+    $n = $script:avNota
+    $titulo = 'Avaliação: ' + ([string][char]0x2605 * $n) + " ($n/5)"
+    $corpo = "**Nota:** $n de 5 ($($AVNOMES[$n - 1]))`n`n**Avaliação:**`n$($ui.AvTexto.Text.Trim())`n`n"
+    $nm = $ui.AvNome.Text.Trim(); $ct = $ui.AvContato.Text.Trim()
+    if ($nm) { $corpo += "**Nome:** $nm`n" }
+    if ($ct) { $corpo += "**Contato:** $ct`n" }
+    $corpo += "`n_Enviado pelo programa, versão $VERSAO._"
+    Start-Process ("https://github.com/$REPO/issues/new?labels=avalia%C3%A7%C3%A3o&title=" + [uri]::EscapeDataString($titulo) + '&body=' + [uri]::EscapeDataString($corpo))
+    Msg 'Abrindo o GitHub... é só clicar em "Create" para publicar. Obrigado!'
+})
+
+# --- sobre ---
+$ui.SobreLogo.Source = Novo-IconeLogo 104
+$ui.SobreSite.Add_MouseLeftButtonUp({ Start-Process $SITE })
+$ui.BSobrePag.Add_Click({ Start-Process $PAG })
+$ui.BSobreGit.Add_Click({ Start-Process "https://github.com/$REPO" })
+$ui.SobreVer.Text = "NascimentoDev Hardware Monitor · versão $VERSAO" + $(if ($EH_EXE) { ' (.exe)' } else { ' (script)' })
+
+# --- atualizações ---
+$script:upd = $null; $script:updChecado = [datetime]::MinValue
+function Versao-Num($v) { try { [version](($v -replace '^[vV]', '') -replace '[^0-9.].*$', '') } catch { [version]'0.0' } }
+function Verificar-Atualizacao([switch]$Manual) {
+    $script:updChecado = Get-Date
+    if ($Manual) { $ui.UTit.Text = 'Verificando...'; $ui.UDet.Text = '' }
+    Em-Fundo ([scriptblock]::Create(@"
+[Net.ServicePointManager]::SecurityProtocol = 'Tls12'
+try { Invoke-RestMethod -Uri 'https://api.github.com/repos/$REPO/releases/latest' -Headers @{ 'User-Agent' = 'NascimentoDev-Hardware-Monitor' } -TimeoutSec 15 } catch { 'ERRO' }
+"@)) {
+        param($r)
+        $rel = @($r)[0]
+        if (-not $rel -or $rel -eq 'ERRO' -or -not $rel.tag_name) {
+            $ui.UTit.Text = 'Não deu para verificar agora'; $ui.UDet.Text = 'Sem internet ou o GitHub não respondeu. Tente de novo mais tarde.'; return
+        }
+        $nova = Versao-Num $rel.tag_name; $atual = Versao-Num $VERSAO
+        if ($nova -gt $atual) {
+            $script:upd = $rel
+            $ui.UTit.Text = "Versão $($rel.tag_name -replace '^v','') disponível!"; $ui.UTit.Foreground = B $AMAR
+            $ui.UDet.Text = "Você está na versão $VERSAO. A atualização leva poucos segundos e o programa reabre sozinho."
+            $ui.UNotas.Text = ("$($rel.body)" -replace '\*\*', '' -replace '(?m)^- ', '• ').Trim(); $ui.UNotasBox.Visibility = 'Visible'
+            $ui.BAtualizar.IsEnabled = $true; $ui.BUpd.Visibility = 'Visible'
+            if (-not $script:updAvisado) { $script:updAvisado = $true; Msg "Versão nova disponível ($($rel.tag_name)). Clique em Atualizar no topo." $AMAR }
+        } else {
+            $script:upd = $null; $ui.BUpd.Visibility = 'Collapsed'; $ui.BAtualizar.IsEnabled = $false; $ui.UNotasBox.Visibility = 'Collapsed'
+            $ui.UTit.Text = 'Você está na versão mais nova'; $ui.UTit.Foreground = B $CIANO
+            $ui.UDet.Text = "Versão $VERSAO · verificado às $((Get-Date).ToString('HH:mm'))"
+        }
+    }
+}
+$ui.BVerificar.Add_Click({ Verificar-Atualizacao -Manual })
+$ui.BUpd.Add_Click({ Mostrar-Aba 'Atu' })
+$ui.CAutoUpd.Add_Click({ $cfg.AutoUpd = [bool]$ui.CAutoUpd.IsChecked; Salvar-Cfg })
+
+$ui.BAtualizar.Add_Click({
+    $rel = $script:upd; if (-not $rel) { return }
+    $nomeArq = if ($EH_EXE) { 'NascimentoDev-Hardware-Monitor.exe' } else { 'NascimentoDev-Hardware-Monitor.zip' }
+    $asset = @($rel.assets | Where-Object { $_.name -eq $nomeArq })[0]
+    if (-not $asset) { Start-Process $PAG; Msg 'Abrindo a página para baixar a versão nova.'; return }
+    $ui.BAtualizar.IsEnabled = $false; $ui.BVerificar.IsEnabled = $false; $ui.UProg.Visibility = 'Visible'
+    $sync.Upd = @{ Fase = 'baixando'; Pct = 0; Erro = '' }
+    $tmp = Join-Path $env:TEMP ('NascimentoDev-upd-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+    $script:updTmp = $tmp; $script:updArq = Join-Path $tmp $nomeArq
+    $rs = [runspacefactory]::CreateRunspace(); $rs.Open(); $rs.SessionStateProxy.SetVariable('sync', $sync)
+    $ps = [powershell]::Create(); $ps.Runspace = $rs
+    [void]$ps.AddScript({ param($url, $dest, $tam)
+        try {
+            [Net.ServicePointManager]::SecurityProtocol = 'Tls12'
+            New-Item -ItemType Directory -Force (Split-Path $dest) | Out-Null
+            $rq = [Net.HttpWebRequest]::Create($url); $rq.UserAgent = 'NascimentoDev-Hardware-Monitor'; $rp = $rq.GetResponse()
+            $tot = if ($rp.ContentLength -gt 0) { $rp.ContentLength } else { $tam }
+            $in = $rp.GetResponseStream(); $out = [IO.File]::Create($dest); $buf = New-Object byte[] 65536; $lido = 0
+            while (($n = $in.Read($buf, 0, $buf.Length)) -gt 0) { $out.Write($buf, 0, $n); $lido += $n; if ($tot) { $sync.Upd.Pct = [int](100 * $lido / $tot) } }
+            $out.Close(); $in.Close(); $rp.Close()
+            if ($tam -and (Get-Item $dest).Length -ne $tam) { throw 'arquivo incompleto' }
+            $sync.Upd.Fase = 'pronto'
+        } catch { $sync.Upd.Erro = "$($_.Exception.Message)"; $sync.Upd.Fase = 'erro' }
+    }).AddArgument($asset.browser_download_url).AddArgument($script:updArq).AddArgument([long]$asset.size)
+    [void]$ps.BeginInvoke()
+})
+
+function Render-Atualizacao {
+    $u = $sync.Upd; if (-not $u) { return }
+    switch ($u.Fase) {
+        'baixando' { $ui.UBar.Value = $u.Pct; $ui.UProgTxt.Text = "Baixando a versão nova... $($u.Pct)%" }
+        'erro' {
+            $sync.Upd = $null; $ui.UProg.Visibility = 'Collapsed'; $ui.BAtualizar.IsEnabled = $true; $ui.BVerificar.IsEnabled = $true
+            $ui.UDet.Text = "Não deu para baixar ($($u.Erro)). Tente de novo ou baixe pela página do programa."; Msg 'Falha ao baixar a atualização.' $AMAR
+        }
+        'pronto' {
+            $sync.Upd = $null; $ui.UBar.Value = 100; $ui.UProgTxt.Text = 'Instalando e reabrindo...'
+            Aplicar-Atualizacao
+        }
+    }
+}
+
+function Aplicar-Atualizacao {
+    # um script pequeno espera este programa fechar, troca os arquivos e abre de novo
+    $meuPid = $PID; $tmp = $script:updTmp; $arq = $script:updArq
+    if ($EH_EXE) {
+        $alvo = $procArq
+        $passo = "Copy-Item -LiteralPath '$arq' -Destination '$alvo' -Force; Start-Process -FilePath '$alvo'"
+    } else {
+        $vbs = Join-Path $PASTA 'NascimentoDev Hardware Monitor.vbs'
+        $passo = "Expand-Archive -LiteralPath '$arq' -DestinationPath '$tmp\x' -Force; Get-ChildItem '$tmp\x' -File | Where-Object { `$_.Extension -in '.ps1','.vbs','.ico','.md' -or `$_.Name -eq 'LICENSE' } | Copy-Item -Destination '$PASTA' -Force; Start-Process wscript.exe -ArgumentList ('`"' + '$vbs' + '`"')"
+    }
+    $sc = "Wait-Process -Id $meuPid -Timeout 30 -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 500; try { $passo } catch { Start-Process '$PAG' }; Start-Sleep 5; Remove-Item -LiteralPath '$tmp' -Recurse -Force -ErrorAction SilentlyContinue"
+    $scArq = Join-Path $tmp 'aplicar.ps1'
+    [IO.File]::WriteAllText($scArq, $sc, (New-Object Text.UTF8Encoding($true)))
+    Start-Process powershell.exe -WindowStyle Hidden -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$scArq`""
+    $script:saindo = $true; $win.Close()
 }
 $ui.BAval.Add_Click({ Abrir-Avaliacao })
 foreach ($lg in $ui.LogoCab, $ui.LogoMini) { $lg.Add_PreviewMouseLeftButtonDown({ $_.Handled = $true; Start-Process 'https://adriannascimentodev.github.io/' }) }
