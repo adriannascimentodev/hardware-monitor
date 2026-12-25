@@ -190,7 +190,7 @@ $psCol = [powershell]::Create(); $psCol.Runspace = $rs
 
         <Grid x:Name="Cab" Background="Transparent" ToolTip="Arraste para mover">
           <StackPanel Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center">
-            <Grid Width="30" Height="30">
+            <Grid x:Name="LogoCab" Width="30" Height="30" Cursor="Hand" Background="Transparent" ToolTip="Conheça a NascimentoDev (abre o site)">
               <Border BorderBrush="#38f5c8" BorderThickness="1.6" CornerRadius="7"/>
               <TextBlock Text="N" FontFamily="Georgia" FontWeight="Bold" FontSize="17" Foreground="#38f5c8" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,1,0,0"/>
               <Ellipse Width="5" Height="5" Fill="#e0461b" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,4,4"/>
@@ -419,7 +419,7 @@ $psCol = [powershell]::Create(); $psCol.Runspace = $rs
     <Border x:Name="Mini" Visibility="Collapsed" Background="#0b211a" CornerRadius="19" BorderBrush="#1b3d33" BorderThickness="1" Height="38" Padding="4,0">
       <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
         <Button x:Name="BLimparMini" Style="{StaticResource Btn}" Background="Transparent" Width="30" Height="28" Content="🚀" Foreground="#38f5c8" ToolTip="Limpar RAM"/>
-        <Grid Width="20" Height="20" Margin="4,0,8,0" ToolTip="NascimentoDev Monitor">
+        <Grid x:Name="LogoMini" Width="20" Height="20" Margin="4,0,8,0" Cursor="Hand" Background="Transparent" ToolTip="Conheça a NascimentoDev (abre o site)">
           <Border BorderBrush="#38f5c8" BorderThickness="1.3" CornerRadius="5"/>
           <TextBlock Text="N" FontFamily="Georgia" FontWeight="Bold" FontSize="11" Foreground="#38f5c8" HorizontalAlignment="Center" VerticalAlignment="Center"/>
         </Grid>
@@ -895,6 +895,7 @@ function Aplicar-Cfg {
     Selecionar @($todos | Where-Object { $cfg.Circulos -contains $_ })[0]; Aplicar-Circulos
     if ($cfg.Modo -ne 'full') { Trocar-Modo $cfg.Modo }
 }
+foreach ($lg in $ui.LogoCab, $ui.LogoMini) { $lg.Add_PreviewMouseLeftButtonDown({ $_.Handled = $true; Start-Process 'https://adriannascimentodev.github.io/' }) }
 $ui.Rodape.Add_MouseLeftButtonUp({ Start-Process 'https://github.com/adriannascimentodev/hardware-monitor/issues/new/choose' })
 $win.Add_Loaded({
     $wa = [Windows.SystemParameters]::WorkArea
