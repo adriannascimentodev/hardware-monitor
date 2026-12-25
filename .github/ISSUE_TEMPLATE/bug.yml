@@ -1,0 +1,9 @@
+name: Relatar um problema
+description: Algo não funcionou como deveria
+labels: [bug]
+body:
+  - type: textarea
+    attributes: { label: O que aconteceu?, description: Conte o que você clicou e o que apareceu. }
+    validations: { required: true }
+  - type: input
+    attributes: { label: Versão do Windows, placeholder: "Windows 11 23H2" }

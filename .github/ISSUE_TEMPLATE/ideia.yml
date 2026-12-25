@@ -1,0 +1,7 @@
+name: Sugerir uma ideia
+description: Algo que você queria que o programa fizesse
+labels: [ideia]
+body:
+  - type: textarea
+    attributes: { label: Qual é a ideia? }
+    validations: { required: true }
