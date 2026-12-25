@@ -1,0 +1,12 @@
+name: Avaliar o programa
+description: Dê sua nota e conte o que achou
+title: "Avaliação: "
+labels: [avaliação]
+body:
+  - type: dropdown
+    attributes: { label: Nota, options: ["★★★★★ Excelente","★★★★ Bom","★★★ Ok","★★ Ruim","★ Muito ruim"] }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: Sua avaliação }
+  - type: input
+    attributes: { label: Nome e contato (opcional), description: "Fica público. Só escreva se quiser retorno." }

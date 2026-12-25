@@ -14,7 +14,7 @@ Programinha **grátis e de código aberto** para Windows 10/11, feito pela [Nasc
 Extraia o .zip e abra `NascimentoDev Hardware Monitor.vbs`. Todo o código está em `painel.ps1` (PowerShell + WPF), dá para ler antes de rodar.
 
 ## Feedback
-Achou um bug ou tem uma ideia? [Abra uma issue](https://github.com/adriannascimentodev/hardware-monitor/issues/new/choose).
+Clique na ★ do programa para dar sua nota, ou [avalie aqui](https://github.com/adriannascimentodev/hardware-monitor/issues/new?template=avaliacao.yml). Achou um bug ou tem uma ideia? [Abra uma issue](https://github.com/adriannascimentodev/hardware-monitor/issues/new/choose).
 Precisa de um site ou sistema? Fale com a NascimentoDev pelo [portfólio](https://adriannascimentodev.github.io/).
 
 Licença MIT. Cloudflare, WARP e AdGuard são marcas de seus donos; este projeto não é afiliado a eles.

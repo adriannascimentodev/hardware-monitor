@@ -201,6 +201,7 @@ $psCol = [powershell]::Create(); $psCol.Runspace = $rs
             </StackPanel>
           </StackPanel>
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,12,0" VerticalAlignment="Center">
+            <Button x:Name="BAval" Style="{StaticResource Btn}" Background="Transparent" Width="32" Height="28" Margin="2,0" Content="&#xE734;" FontFamily="Segoe MDL2 Assets" FontSize="12" Foreground="#f5c542" ToolTip="Avaliar o programa (estrelas e comentário)"/>
             <Button x:Name="BPin" Style="{StaticResource Btn}" Background="Transparent" Width="32" Height="28" Margin="2,0" Content="&#xE718;" FontFamily="Segoe MDL2 Assets" FontSize="12" Foreground="#38f5c8" ToolTip="Fixar sempre por cima das outras janelas (ligado)"/>
             <Button x:Name="BCfg" Style="{StaticResource Btn}" Background="Transparent" Width="32" Height="28" Margin="2,0" Content="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="12" ToolTip="Configurações"/>
             <Button x:Name="BComp" Style="{StaticResource Btn}" Background="Transparent" Width="32" Height="28" Margin="2,0" Content="&#xE73F;" FontFamily="Segoe MDL2 Assets" FontSize="12" ToolTip="Modo compacto: mostrar só os círculos (clique de novo para abrir tudo)"/>
@@ -411,7 +412,7 @@ $psCol = [powershell]::Create(); $psCol.Runspace = $rs
         </Grid>
         <TextBlock x:Name="Status" Grid.Row="4" Style="{StaticResource Rot}" HorizontalAlignment="Center" Margin="0,8,0,0" Height="16"/>
         <TextBlock x:Name="Rodape" Grid.Row="5" FontFamily="Consolas" FontSize="10" Foreground="#4f7a6d" HorizontalAlignment="Center" Margin="0,4,0,10"
-                   Text="grátis · código aberto · feito por NascimentoDev  ·  dar feedback ↗" Cursor="Hand" ToolTip="Abrir a página do projeto no GitHub para dar sugestões ou relatar problemas"/>
+                   Text="grátis · código aberto · feito por NascimentoDev  ·  avaliar ★" Cursor="Hand" ToolTip="Avaliar o programa com estrelas e comentário"/>
       </Grid>
     </Border>
 
@@ -431,6 +432,7 @@ $psCol = [powershell]::Create(); $psCol.Runspace = $rs
 </Window>
 '@
 $win = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $xaml))
+$VERSAO = '1.2'
 $ui = @{}
 $xaml.SelectNodes('//*[@*[local-name()="Name"]]') | ForEach-Object { $n = $_.GetAttribute('Name', 'http://schemas.microsoft.com/winfx/2006/xaml'); if ($n) { $ui[$n] = $win.FindName($n) } }
 
@@ -895,8 +897,60 @@ function Aplicar-Cfg {
     Selecionar @($todos | Where-Object { $cfg.Circulos -contains $_ })[0]; Aplicar-Circulos
     if ($cfg.Modo -ne 'full') { Trocar-Modo $cfg.Modo }
 }
+function Abrir-Avaliacao {
+    $xa = @"
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Avaliar o NascimentoDev Hardware Monitor" Width="380" SizeToContent="Height" WindowStartupLocation="CenterScreen"
+        ResizeMode="NoResize" Background="#06150f" Foreground="#e6fff6" FontFamily="Segoe UI" Topmost="True">
+  <Window.Resources>
+    <Style TargetType="TextBox"><Setter Property="Background" Value="#0b211a"/><Setter Property="Foreground" Value="#e6fff6"/><Setter Property="BorderBrush" Value="#24584a"/><Setter Property="Padding" Value="6,4"/><Setter Property="CaretBrush" Value="#38f5c8"/><Setter Property="Margin" Value="0,3,0,10"/></Style>
+    <Style x:Key="AvR" TargetType="TextBlock"><Setter Property="Foreground" Value="#9fc9bb"/><Setter Property="FontSize" Value="12"/></Style>
+  </Window.Resources>
+  <StackPanel Margin="20">
+    <TextBlock Style="{StaticResource AvR}" Text="O que você achou do programa?" FontSize="16" FontWeight="Bold" Foreground="#e6fff6"/>
+    <StackPanel x:Name="Estrelas" Orientation="Horizontal" Margin="0,10,0,4"/>
+    <TextBlock Style="{StaticResource AvR}" x:Name="NotaTxt" Text="Clique nas estrelas para dar sua nota" Margin="0,0,0,12"/>
+    <TextBlock Style="{StaticResource AvR}" Text="Sua avaliação"/>
+    <TextBox x:Name="Texto" Height="90" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"/>
+    <TextBlock Style="{StaticResource AvR}" Text="Seu nome (opcional)"/>
+    <TextBox x:Name="Nome"/>
+    <TextBlock Style="{StaticResource AvR}" Text="E-mail ou telefone para retorno (opcional)"/>
+    <TextBox x:Name="Contato"/>
+    <TextBlock Style="{StaticResource AvR}" TextWrapping="Wrap" FontSize="11" Foreground="#e0a040" Margin="0,0,0,12"
+      Text="Atenção: a avaliação é publicada no GitHub e fica visível para todo mundo, inclusive o nome e o contato que você escrever. Para enviar é preciso estar logado no GitHub (conta grátis)."/>
+    <Button x:Name="Enviar" Content="Continuar no GitHub ↗" Height="34" Background="#38f5c8" Foreground="#06150f" FontWeight="Bold" BorderThickness="0" Cursor="Hand"/>
+  </StackPanel>
+</Window>
+"@
+    $w = [Windows.Markup.XamlReader]::Parse($xa)
+    $est = $w.FindName('Estrelas'); $nt = $w.FindName('NotaTxt')
+    $nomes = 'Muito ruim','Ruim','Ok','Bom','Excelente'
+    $script:avNota = 0
+    $pintar = { param($n) $i = 0; foreach ($b in $est.Children) { $i++; $b.Foreground = if ($i -le $n) { '#f5c542' } else { '#2a4a40' } } }
+    for ($k = 1; $k -le 5; $k++) {
+        $b = New-Object Windows.Controls.Button
+        $b.Content = [char]0x2605; $b.FontSize = 30; $b.Background = 'Transparent'; $b.BorderThickness = 0
+        $b.Foreground = '#2a4a40'; $b.Cursor = 'Hand'; $b.Padding = '2,0'; $b.Tag = $k
+        $b.Add_Click({ param($s) $script:avNota = [int]$s.Tag; & $pintar $script:avNota; $nt.Text = "$($script:avNota) de 5 · $($nomes[$script:avNota-1])" }.GetNewClosure())
+        [void]$est.Children.Add($b)
+    }
+    $w.FindName('Enviar').Add_Click({
+        if ($script:avNota -eq 0) { $nt.Text = 'Escolha de 1 a 5 estrelas antes de continuar'; $nt.Foreground = '#e0a040'; return }
+        $n = $script:avNota
+        $titulo = 'Avaliação: ' + ([string][char]0x2605 * $n) + " ($n/5)"
+        $corpo = "**Nota:** $n de 5 ($($nomes[$n-1]))`n`n**Avaliação:**`n$($w.FindName('Texto').Text.Trim())`n`n"
+        $nm = $w.FindName('Nome').Text.Trim(); $ct = $w.FindName('Contato').Text.Trim()
+        if ($nm) { $corpo += "**Nome:** $nm`n" }
+        if ($ct) { $corpo += "**Contato:** $ct`n" }
+        $corpo += "`n_Enviado pelo programa, versão $VERSAO._"
+        $u = 'https://github.com/adriannascimentodev/hardware-monitor/issues/new?labels=avalia%C3%A7%C3%A3o&title=' + [uri]::EscapeDataString($titulo) + '&body=' + [uri]::EscapeDataString($corpo)
+        Start-Process $u; $w.Close()
+    }.GetNewClosure())
+    $w.Owner = $win; [void]$w.ShowDialog()
+}
+$ui.BAval.Add_Click({ Abrir-Avaliacao })
 foreach ($lg in $ui.LogoCab, $ui.LogoMini) { $lg.Add_PreviewMouseLeftButtonDown({ $_.Handled = $true; Start-Process 'https://adriannascimentodev.github.io/' }) }
-$ui.Rodape.Add_MouseLeftButtonUp({ Start-Process 'https://github.com/adriannascimentodev/hardware-monitor/issues/new/choose' })
+$ui.Rodape.Add_MouseLeftButtonUp({ Abrir-Avaliacao })
 $win.Add_Loaded({
     $wa = [Windows.SystemParameters]::WorkArea
     $win.Left = $wa.Right - $win.ActualWidth - 16; $win.Top = $wa.Bottom - $win.ActualHeight - 16
