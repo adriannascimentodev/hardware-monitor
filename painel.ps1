@@ -432,6 +432,19 @@ $psCol = [powershell]::Create(); $psCol.Runspace = $rs
 </Window>
 '@
 $win = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $xaml))
+function Novo-IconeLogo([int]$px = 64) {
+    $dv = New-Object Windows.Media.DrawingVisual; $dc = $dv.RenderOpen(); $s = $px / 30.0
+    $fundo = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(6,21,15))
+    $ciano = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(56,245,200))
+    $dc.DrawRoundedRectangle($fundo, [Windows.Media.Pen]::new($ciano, 1.8*$s), [Windows.Rect]::new(1*$s, 1*$s, 28*$s, 28*$s), 7*$s, 7*$s)
+    $ft = New-Object Windows.Media.FormattedText('N', [Globalization.CultureInfo]::InvariantCulture, 'LeftToRight', (New-Object Windows.Media.Typeface((New-Object Windows.Media.FontFamily 'Georgia'), 'Normal', 'Bold', 'Normal')), (19*$s), $ciano)
+    $dc.DrawText($ft, [Windows.Point]::new(($px - $ft.Width)/2, ($px - $ft.Height)/2 + 0.5*$s))
+    $dc.DrawEllipse((New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(224,70,27))), $null, [Windows.Point]::new(23*$s, 23*$s), 2.8*$s, 2.8*$s)
+    $dc.Close()
+    $bmp = New-Object Windows.Media.Imaging.RenderTargetBitmap($px, $px, 96, 96, 'Pbgra32'); $bmp.Render($dv); $bmp.Freeze(); $bmp
+}
+$ICONE = Novo-IconeLogo 64
+$win.Icon = $ICONE
 $VERSAO = '1.2'
 $ui = @{}
 $xaml.SelectNodes('//*[@*[local-name()="Name"]]') | ForEach-Object { $n = $_.GetAttribute('Name', 'http://schemas.microsoft.com/winfx/2006/xaml'); if ($n) { $ui[$n] = $win.FindName($n) } }
@@ -854,7 +867,10 @@ $ui.BAds.Add_Click({
     } catch { $script:ocupado = $false; Msg 'Cancelado (precisa da permissão de administrador).' $AMAR }
 })
 # ---------- configurações (salvas em config.json) ----------
-$cfgArq = Join-Path $PSScriptRoot 'config.json'
+$procArq = [Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
+$EH_EXE = [IO.Path]::GetFileNameWithoutExtension($procArq) -notmatch '^(powershell|pwsh)$'
+$PASTA = if ($EH_EXE) { Split-Path $procArq } else { $PSScriptRoot }
+$cfgArq = Join-Path $PASTA 'config.json'
 $todos = @('Rede','RAM','CPU','GPU','Disco','Armazenamento')
 $cfg = @{ Circulos = $todos; Modo = 'full'; Topo = $true }
 if (Test-Path $cfgArq) { try { $j = Get-Content $cfgArq -Raw | ConvertFrom-Json; if ($j.Circulos) { $cfg.Circulos = @($j.Circulos) }; if ($j.Modo) { $cfg.Modo = $j.Modo }; if ($null -ne $j.Topo) { $cfg.Topo = [bool]$j.Topo }; if ($j.DnsAnt) { $cfg.DnsAnt = @($j.DnsAnt | ForEach-Object { @{ If = $_.If; V4 = $_.V4; V6 = $_.V6 } }) } } catch {} }
@@ -883,7 +899,7 @@ $ui.CTop.Add_Click({ $cfg.Topo = [bool]$ui.CTop.IsChecked; $win.Topmost = $cfg.T
 $ui.CBoot.Add_Click({
     if ($ui.CBoot.IsChecked) {
         $sh = New-Object -ComObject WScript.Shell; $lk = $sh.CreateShortcut($atalho)
-        $lk.TargetPath = 'wscript.exe'; $lk.Arguments = '"' + (Join-Path $PSScriptRoot 'NascimentoDev Hardware Monitor.vbs') + '"'; $lk.WorkingDirectory = $PSScriptRoot; $lk.Save()
+        if ($EH_EXE) { $lk.TargetPath = $procArq } else { $lk.TargetPath = 'wscript.exe'; $lk.Arguments = '"' + (Join-Path $PASTA 'NascimentoDev Hardware Monitor.vbs') + '"' }; $lk.WorkingDirectory = $PASTA; $lk.Save()
         Msg 'Vai abrir junto com o Windows.'
     } else { Remove-Item $atalho -ErrorAction SilentlyContinue; Msg 'Não abre mais com o Windows.' }
 })
@@ -946,7 +962,7 @@ function Abrir-Avaliacao {
         $u = 'https://github.com/adriannascimentodev/hardware-monitor/issues/new?labels=avalia%C3%A7%C3%A3o&title=' + [uri]::EscapeDataString($titulo) + '&body=' + [uri]::EscapeDataString($corpo)
         Start-Process $u; $w.Close()
     }.GetNewClosure())
-    $w.Owner = $win; [void]$w.ShowDialog()
+    $w.Icon = $ICONE; $w.Owner = $win; [void]$w.ShowDialog()
 }
 $ui.BAval.Add_Click({ Abrir-Avaliacao })
 foreach ($lg in $ui.LogoCab, $ui.LogoMini) { $lg.Add_PreviewMouseLeftButtonDown({ $_.Handled = $true; Start-Process 'https://adriannascimentodev.github.io/' }) }
