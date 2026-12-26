@@ -522,7 +522,7 @@ function Novo-IconeLogo([int]$px = 64) {
 }
 $ICONE = Novo-IconeLogo 64
 $win.Icon = $ICONE
-$VERSAO = '1.3'
+$VERSAO = '1.4'
 $ui = @{}
 $xaml.SelectNodes('//*[@*[local-name()="Name"]]') | ForEach-Object { $n = $_.GetAttribute('Name', 'http://schemas.microsoft.com/winfx/2006/xaml'); if ($n) { $ui[$n] = $win.FindName($n) } }
 
@@ -752,8 +752,8 @@ function Render {
 }
 
 # ---------- botões e janela ----------
-$ui.Cab.Add_MouseLeftButtonDown({ if ($_.OriginalSource -isnot [Windows.Controls.Button]) { $win.DragMove() } })
-$ui.Mini.Add_MouseLeftButtonDown({ if ($_.OriginalSource -is [Windows.Controls.TextBlock] -or $_.OriginalSource -is [Windows.Controls.Border]) { try { $win.DragMove() } catch {} } })
+$ui.Cab.Add_MouseLeftButtonDown({ if ($_.OriginalSource -isnot [Windows.Controls.Button]) { $win.DragMove(); Guardar-Pos } })
+$ui.Mini.Add_MouseLeftButtonDown({ if ($_.OriginalSource -is [Windows.Controls.TextBlock] -or $_.OriginalSource -is [Windows.Controls.Border]) { try { $win.DragMove(); Guardar-Pos } catch {} } })
 $ui.BFechar.Add_Click({ $win.Close() })
 $ui.BPin.Add_Click({
     $win.Topmost = -not $win.Topmost
@@ -765,10 +765,21 @@ $ui.BOpac.Add_Click({ $script:iop = ($script:iop + 1) % 3; $win.Opacity = $scrip
 $ui.BTask.Add_Click({ Start-Process taskmgr.exe })
 $ui.BPrint.Add_Click({ Start-Process 'ms-screenclip:' })
 $script:modo = 'full'
+$script:posModo = @{}; $script:modoAtual = $null
+function Guardar-Pos {
+    if (-not $script:modoAtual) { $script:modoAtual = $script:modo }
+    $script:posModo[$script:modoAtual] = @([int]$win.Left, [int]$win.Top)
+    $cfg.Pos = @{}; foreach ($k in $script:posModo.Keys) { $cfg.Pos[$k] = $script:posModo[$k] }; Salvar-Cfg
+}
 function Trocar-Modo($modo) {
     if ($modo -is [bool]) { $modo = $(if ($modo) { 'mini' } else { 'full' }) }
     $script:modo = $modo; $mini = ($modo -eq 'mini'); $comp = ($modo -eq 'compact')
+    $velho = $script:modoAtual
+    if ($velho -and $win.IsLoaded) { $script:posModo[$velho] = @($win.Left, $win.Top) }
     $dir = $win.Left + $win.ActualWidth
+    $baixo = $win.Top + $win.ActualHeight
+    $waA = [Windows.SystemParameters]::WorkArea
+    $colaBaixo = ($waA.Bottom - $baixo) -lt 60
     $ui.Full.Visibility = $(if ($mini) { 'Collapsed' } else { 'Visible' })
     $ui.Mini.Visibility = $(if ($mini) { 'Visible' } else { 'Collapsed' })
     foreach ($k in 'Det','Acoes','Status','Rodape') { $ui[$k].Visibility = $(if ($comp) { 'Collapsed' } else { 'Visible' }) }
@@ -779,7 +790,14 @@ function Trocar-Modo($modo) {
     Render; $win.UpdateLayout()
     $wa = [Windows.SystemParameters]::WorkArea
     $win.Left = [math]::Max($wa.Left, [math]::Min($dir - $win.ActualWidth, $wa.Right - $win.ActualWidth))
-    $win.Top = [math]::Max($wa.Top, [math]::Min($win.Top, $wa.Bottom - $win.ActualHeight))
+    $novoTop = if ($colaBaixo) { $baixo - $win.ActualHeight } else { $win.Top }
+    $win.Top = [math]::Max($wa.Top, [math]::Min($novoTop, $wa.Bottom - $win.ActualHeight))
+    $sv = $script:posModo[$modo]
+    if ($sv) {
+        $win.Left = [math]::Max($wa.Left, [math]::Min($sv[0], $wa.Right - $win.ActualWidth))
+        $win.Top = [math]::Max($wa.Top, [math]::Min($sv[1], $wa.Bottom - $win.ActualHeight))
+    }
+    $script:modoAtual = $modo
 }
 $ui.BMin.Add_Click({ Trocar-Modo 'mini' })
 $ui.BComp.Add_Click({ Trocar-Modo $(if ($script:modo -eq 'compact') { 'full' } else { 'compact' }) })
@@ -952,7 +970,7 @@ $PASTA = if ($EH_EXE) { Split-Path $procArq } else { $PSScriptRoot }
 $cfgArq = Join-Path $PASTA 'config.json'
 $todos = @('Rede','RAM','CPU','GPU','Disco','Armazenamento')
 $cfg = @{ Circulos = $todos; Modo = 'full'; Topo = $true; AutoUpd = $true }
-if (Test-Path $cfgArq) { try { $j = Get-Content $cfgArq -Raw | ConvertFrom-Json; if ($j.Circulos) { $cfg.Circulos = @($j.Circulos) }; if ($j.Modo) { $cfg.Modo = $j.Modo }; if ($null -ne $j.Topo) { $cfg.Topo = [bool]$j.Topo }; if ($null -ne $j.AutoUpd) { $cfg.AutoUpd = [bool]$j.AutoUpd }; if ($j.DnsAnt) { $cfg.DnsAnt = @($j.DnsAnt | ForEach-Object { @{ If = $_.If; V4 = $_.V4; V6 = $_.V6 } }) } } catch {} }
+if (Test-Path $cfgArq) { try { $j = Get-Content $cfgArq -Raw | ConvertFrom-Json; if ($j.Circulos) { $cfg.Circulos = @($j.Circulos) }; if ($j.Modo) { $cfg.Modo = $j.Modo }; if ($null -ne $j.Topo) { $cfg.Topo = [bool]$j.Topo }; if ($null -ne $j.AutoUpd) { $cfg.AutoUpd = [bool]$j.AutoUpd }; if ($j.Pos) { foreach ($pp in $j.Pos.PSObject.Properties) { $script:posModo[$pp.Name] = @([double]$pp.Value[0], [double]$pp.Value[1]) } }; if ($j.DnsAnt) { $cfg.DnsAnt = @($j.DnsAnt | ForEach-Object { @{ If = $_.If; V4 = $_.V4; V6 = $_.V6 } }) } } catch {} }
 $atalho = Join-Path ([Environment]::GetFolderPath('Startup')) 'NascimentoDev Hardware Monitor.lnk'
 function Salvar-Cfg { $cfg | ConvertTo-Json -Depth 4 | Set-Content $cfgArq -Encoding UTF8 }
 function Aplicar-Circulos {
@@ -1145,6 +1163,9 @@ $win.Add_Loaded({
     $wa = [Windows.SystemParameters]::WorkArea
     $win.Left = $wa.Right - $win.ActualWidth - 16; $win.Top = $wa.Bottom - $win.ActualHeight - 16
     Aplicar-Cfg; $timer.Start()
+    if (-not $script:modoAtual) { $script:modoAtual = $script:modo }
+    $sv = $script:posModo[$script:modo]
+    if ($sv) { $win.Left = [math]::Max($wa.Left, [math]::Min($sv[0], $wa.Right - $win.ActualWidth)); $win.Top = [math]::Max($wa.Top, [math]::Min($sv[1], $wa.Bottom - $win.ActualHeight)) }
 })
 $win.Add_Closed({ $sync.Parar = $true; $timer.Stop() })
 [void]$win.ShowDialog()
