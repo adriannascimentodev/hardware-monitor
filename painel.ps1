@@ -20,24 +20,69 @@ $coletor = {
                       Threads = $cpuI.NumberOfLogicalProcessors; GpuNome = $vid.Name; TemNv = $temNv }
     $cpuAnt = @{}; $tAnt = Get-Date; $i = 0; $wl = ''; $discos = @()
     $histD = New-Object System.Collections.ArrayList; $histU = New-Object System.Collections.ArrayList
+    function Ctr($c, $n, $i = '') { try { $x = New-Object Diagnostics.PerformanceCounter($c, $n, $i, $true); [void]$x.NextValue(); $x } catch { $null } }
+    function Val($x) { if ($x) { try { [double]$x.NextValue() } catch { $null } } else { $null } }
+    $pc = @{ Cpu = Ctr 'Processor' '% Processor Time' '_Total'; Perf = Ctr 'Processor Information' '% Processor Performance' '_Total'
+             Freq = Ctr 'Processor Information' 'Processor Frequency' '_Total'; NProc = Ctr 'System' 'Processes'; NThr = Ctr 'System' 'Threads'
+             Commit = Ctr 'Memory' 'Committed Bytes'; CLim = Ctr 'Memory' 'Commit Limit'; CN = Ctr 'Memory' 'Standby Cache Normal Priority Bytes'
+             CR = Ctr 'Memory' 'Standby Cache Reserve Bytes'; CC = Ctr 'Memory' 'Standby Cache Core Bytes'; Mod = Ctr 'Memory' 'Modified Page List Bytes'
+             Idle = Ctr 'PhysicalDisk' '% Idle Time' '_Total'; DR = Ctr 'PhysicalDisk' 'Disk Read Bytes/sec' '_Total'; DW = Ctr 'PhysicalDisk' 'Disk Write Bytes/sec' '_Total' }
+    $netC = @(); $ramTot = [double](Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory; $boot = (Get-CimInstance Win32_OperatingSystem).LastBootUpTime
+    try { Add-Type -TypeDefinition @"
+using System; using System.Collections.Generic; using System.Runtime.InteropServices;
+namespace ND {
+public class Proc { public string Nome { get; set; } public int Qtd { get; set; } public double Cpu { get; set; } public double Ram { get; set; } }
+public static class Procs {
+    [DllImport("ntdll.dll")] static extern int NtQuerySystemInformation(int c, IntPtr b, int l, out int r);
+    static Dictionary<long, long> ant = new Dictionary<long, long>(); static long tAnt = 0; static int tam = 1 << 20;
+    // Uma chamada só traz nome, tempo de CPU e memória de todos os processos (mesmo método do Gerenciador de Tarefas)
+    public static Proc[] Ler(int nuc) {
+        IntPtr b = IntPtr.Zero; int r;
+        while (true) { b = Marshal.AllocHGlobal(tam); int st = NtQuerySystemInformation(5, b, tam, out r); if (st == 0) break; Marshal.FreeHGlobal(b); b = IntPtr.Zero; if (st != unchecked((int)0xC0000004)) return new Proc[0]; tam = Math.Max(tam * 2, r + 65536); }
+        long agora = DateTime.UtcNow.Ticks; double dt = tAnt == 0 ? 0 : (agora - tAnt); tAnt = agora;
+        var novo = new Dictionary<long, long>(); var ag = new Dictionary<string, Proc>(StringComparer.OrdinalIgnoreCase);
+        try {
+            int off = 0;
+            while (true) {
+                IntPtr p = new IntPtr(b.ToInt64() + off);
+                int prox = Marshal.ReadInt32(p);
+                long pid = Marshal.ReadIntPtr(p, 80).ToInt64();
+                int len = Marshal.ReadInt16(p, 56) & 0xFFFF; IntPtr nb = Marshal.ReadIntPtr(p, 64);
+                string nome = (pid == 0 || nb == IntPtr.Zero) ? "" : Marshal.PtrToStringUni(nb, len / 2);
+                if (nome.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) nome = nome.Substring(0, nome.Length - 4);
+                long cpu = Marshal.ReadInt64(p, 40) + Marshal.ReadInt64(p, 48);
+                long ram = Marshal.ReadInt64(p, 8);
+                long chave = (pid << 20) ^ Marshal.ReadInt64(p, 32);
+                novo[chave] = cpu;
+                if (nome.Length > 0 && nome != "System" && nome != "Registry" && nome != "Memory Compression" && nome != "Idle") {
+                    double pct = 0; long a; if (dt > 0 && ant.TryGetValue(chave, out a)) pct = Math.Max(0, 100.0 * (cpu - a) / dt / nuc);
+                    Proc g; if (!ag.TryGetValue(nome, out g)) { g = new Proc { Nome = nome }; ag[nome] = g; }
+                    g.Qtd++; g.Cpu += pct; g.Ram += ram;
+                }
+                if (prox == 0) break; off += prox;
+            }
+        } finally { Marshal.FreeHGlobal(b); }
+        ant = novo; var res = new Proc[ag.Count]; ag.Values.CopyTo(res, 0); return res;
+    }
+}}
+"@ } catch {}
+    Add-Type -Namespace ND -Name K -MemberDefinition '[DllImport("kernel32.dll")] public static extern bool GlobalMemoryStatusEx(byte[] b); [DllImport("psapi.dll")] public static extern bool EmptyWorkingSet(IntPtr h);'
     while (-not $sync.Parar) {
         try {
             $i++; $d = @{}
             # CPU
-            $d.Cpu = [double](Get-CimInstance Win32_PerfFormattedData_PerfOS_Processor -Filter "Name='_Total'").PercentProcessorTime
-            $pi = Get-CimInstance Win32_PerfFormattedData_Counters_ProcessorInformation -Filter "Name='_Total'"
-            $d.Clock = if ($pi -and $pi.ProcessorFrequency) { $pi.ProcessorFrequency * $pi.PercentProcessorPerformance / 100 } else { $cpuI.CurrentClockSpeed }
-            $s = Get-CimInstance Win32_PerfFormattedData_PerfOS_System; $d.NProc = $s.Processes; $d.NThr = $s.Threads
+            $d.Cpu = [math]::Min(100, (Val $pc.Cpu))
+            $fq = Val $pc.Freq; $d.Clock = if ($fq) { $fq * (Val $pc.Perf) / 100 } else { $cpuI.CurrentClockSpeed }
+            $d.NProc = [int](Val $pc.NProc); $d.NThr = [int](Val $pc.NThr)
             # RAM
-            $os = Get-CimInstance Win32_OperatingSystem
-            $d.RamTot = [double]$os.TotalVisibleMemorySize * 1KB; $d.RamLivre = [double]$os.FreePhysicalMemory * 1KB
+            $ms = New-Object byte[] 64; [BitConverter]::GetBytes([uint32]64).CopyTo($ms, 0); [void][ND.K]::GlobalMemoryStatusEx($ms)
+            $d.RamTot = [double][BitConverter]::ToUInt64($ms, 8); $d.RamLivre = [double][BitConverter]::ToUInt64($ms, 16)
             $d.RamUso = $d.RamTot - $d.RamLivre; $d.RamPct = 100 * $d.RamUso / $d.RamTot
-            $d.Uptime = (Get-Date) - $os.LastBootUpTime
-            $m = Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory
-            $d.Cache = [double]$m.StandbyCacheNormalPriorityBytes + $m.StandbyCacheReserveBytes + $m.StandbyCacheCoreBytes + $m.ModifiedPageListBytes
-            $d.Commit = [double]$m.CommittedBytes; $d.CommitLim = [double]$m.CommitLimit
+            $d.Uptime = (Get-Date) - $boot
+            $d.Cache = (Val $pc.CN) + (Val $pc.CR) + (Val $pc.CC) + (Val $pc.Mod)
+            $d.Commit = Val $pc.Commit; $d.CommitLim = Val $pc.CLim
             # GPU
-            if ($temNv) {
+            if ($i % 2 -eq 0 -and $gAnt) { foreach ($k in $gAnt.Keys) { $d[$k] = $gAnt[$k] } } elseif ($temNv) {
                 $nv = (& nvidia-smi --query-gpu=utilization.gpu,temperature.gpu,fan.speed,memory.used,memory.total,clocks.gr,power.draw,driver_version --format=csv,noheader,nounits) -split ',\s*'
                 if ($nv.Count -ge 8) {
                     $d.Gpu = [double]$nv[0]; $d.GTemp = [int]$nv[1]; $d.GFan = $nv[2]; $d.VUso = [double]$nv[3]; $d.VTot = [double]$nv[4]
@@ -47,22 +92,22 @@ $coletor = {
                 $sum = (Get-CimInstance Win32_PerfFormattedData_GPUPerformanceCounters_GPUEngine | Where-Object { $_.Name -match 'engtype_3D' } | Measure-Object UtilizationPercentage -Sum).Sum
                 if ($null -ne $sum) { $d.Gpu = [math]::Min(100, $sum) }
             }
+            if ($i % 2 -eq 1) { $gAnt = @{}; foreach ($k in 'Gpu','GTemp','GFan','VUso','VTot','GClock','GPow','GDrv') { if ($d.ContainsKey($k)) { $gAnt[$k] = $d[$k] } } }
             # Disco
-            $dk = Get-CimInstance Win32_PerfFormattedData_PerfDisk_PhysicalDisk -Filter "Name='_Total'"
-            $d.Disco = [math]::Max(0, 100 - $dk.PercentIdleTime); $d.DRead = [double]$dk.DiskReadBytesPersec; $d.DWrite = [double]$dk.DiskWriteBytesPersec
-            if ($i % 5 -eq 1) {
+            $d.Disco = [math]::Max(0, [math]::Min(100, 100 - (Val $pc.Idle))); $d.DRead = Val $pc.DR; $d.DWrite = Val $pc.DW
+            if ($i % 10 -eq 1) {
                 $discos = @(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | ForEach-Object {
                     @{ Letra = $_.DeviceID; Nome = $_.VolumeName; Tot = [double]$_.Size; Livre = [double]$_.FreeSpace } })
             }
             $d.Discos = $discos
             # Rede
-            $ads = Get-NetAdapter -Physical
+            if ($i % 5 -eq 1) { $ads = Get-NetAdapter -Physical
             $wifi = $ads | Where-Object { $_.NdisPhysicalMedium -eq 9 -or $_.InterfaceDescription -match 'Wireless|802\.11|Wi-?Fi' } | Select-Object -First 1
             $cabo = $ads | Where-Object { $_.NdisPhysicalMedium -eq 14 -and $_.InterfaceDescription -notmatch 'Wireless|802\.11' } | Select-Object -First 1
             $rota = Get-NetRoute -DestinationPrefix '0.0.0.0/0' | ForEach-Object {
                 $ip = Get-NetIPInterface -InterfaceIndex $_.ifIndex -AddressFamily IPv4
                 if ($ip -and $ip.ConnectionState -eq 'Connected') { [pscustomobject]@{ Idx = $_.ifIndex; Custo = $_.RouteMetric + $ip.InterfaceMetric } }
-            } | Sort-Object Custo | Select-Object -First 1
+            } | Sort-Object Custo | Select-Object -First 1 }
             $d.WifiExiste = [bool]$wifi; $d.WifiUp = ($wifi -and $wifi.Status -eq 'Up'); $d.WifiVel = "$($wifi.LinkSpeed)"
             $d.CaboUp = ($cabo -and $cabo.Status -eq 'Up'); $d.CaboVel = "$($cabo.LinkSpeed)"
             $d.Uso = if (-not $rota) { 'SEM INTERNET' } elseif ($wifi -and $rota.Idx -eq $wifi.ifIndex) { 'Wi-Fi' } elseif ($cabo -and $rota.Idx -eq $cabo.ifIndex) { 'Cabo' } else { "$((Get-NetAdapter -InterfaceIndex $rota.Idx).Name)" }
@@ -71,22 +116,25 @@ $coletor = {
             $d.Sinal = if ($wl -match '(?m)^\s*(Sinal|Signal)\s*:\s*(\d+)\s*%') { [int]$Matches[2] } else { $null }
             $d.Canal = if ($wl -match '(?m)^\s*(Canal|Channel)\s*:\s*(\d+)') { [int]$Matches[2] } else { $null }
             $d.Radio = if ($wl -match '(?m)^\s*(Tipo de r.dio|Radio type)\s*:\s*(.+?)\s*$') { $Matches[2] } else { '' }
-            $tr = Get-CimInstance Win32_PerfFormattedData_Tcpip_NetworkInterface
-            $d.Down = [double](($tr | Measure-Object BytesReceivedPersec -Sum).Sum); $d.Up = [double](($tr | Measure-Object BytesSentPersec -Sum).Sum)
+            if ($i % 30 -eq 1) { $netC = @(foreach ($n in (New-Object Diagnostics.PerformanceCounterCategory('Network Interface')).GetInstanceNames()) { @((Ctr 'Network Interface' 'Bytes Received/sec' $n), (Ctr 'Network Interface' 'Bytes Sent/sec' $n)) }) }
+            $d.Down = 0.0; $d.Up = 0.0; foreach ($nc in $netC) { $d.Down += [double](Val $nc[0]); $d.Up += [double](Val $nc[1]) }
             [void]$histD.Add($d.Down); [void]$histU.Add($d.Up)
             while ($histD.Count -gt 60) { $histD.RemoveAt(0); $histU.RemoveAt(0) }
             $d.HistD = @($histD); $d.HistU = @($histU)
             # Processos
-            $agora = Get-Date; $dt = [math]::Max(0.2, ($agora - $tAnt).TotalSeconds); $novo = @{}; $lista = @()
-            foreach ($p in Get-Process) {
-                $t = $null; try { $t = $p.TotalProcessorTime.TotalSeconds } catch {}
-                if ($null -ne $t) { $novo[$p.Id] = $t }
-                $pct = 0; if ($null -ne $t -and $cpuAnt.ContainsKey($p.Id)) { $pct = 100 * ($t - $cpuAnt[$p.Id]) / $dt / $nuc }
-                $lista += [pscustomobject]@{ Nome = $p.ProcessName; Cpu = $pct; Ram = [double]$p.WorkingSet64 }
-            }
-            $cpuAnt = $novo; $tAnt = $agora
-            $d.Procs = @($lista | Where-Object { $_.Nome -notin 'Idle','System','Memory Compression','Registry' } | Group-Object Nome | ForEach-Object {
-                [pscustomobject]@{ Nome = $_.Name; Qtd = $_.Count; Cpu = [math]::Max(0, ($_.Group | Measure-Object Cpu -Sum).Sum); Ram = ($_.Group | Measure-Object Ram -Sum).Sum } })
+            if ($i % 2 -eq 1 -or -not $procsAnt) { if (([System.Management.Automation.PSTypeName]'ND.Procs').Type -and [IntPtr]::Size -eq 8) { $procsAnt = [ND.Procs]::Ler($nuc) } else {
+                $agora = Get-Date; $dt = [math]::Max(0.2, ($agora - $tAnt).TotalSeconds); $novo = @{}; $ag = @{}
+                foreach ($p in [Diagnostics.Process]::GetProcesses()) {
+                    $nm = $p.ProcessName
+                    if ($nm -eq 'Idle' -or $nm -eq 'System' -or $nm -eq 'Memory Compression' -or $nm -eq 'Registry') { $p.Dispose(); continue }
+                    $pct = 0.0; try { $tt = $p.TotalProcessorTime.TotalSeconds; $novo[$p.Id] = $tt; if ($cpuAnt.ContainsKey($p.Id)) { $pct = 100 * ($tt - $cpuAnt[$p.Id]) / $dt / $nuc } } catch {}
+                    $g = $ag[$nm]; if (-not $g) { $g = [double[]](0, 0, 0); $ag[$nm] = $g }
+                    $g[0]++; $g[1] += $pct; $g[2] += $p.WorkingSet64; $p.Dispose()
+                }
+                $cpuAnt = $novo; $tAnt = $agora
+                $procsAnt = @(foreach ($k in $ag.Keys) { $g = $ag[$k]; [pscustomobject]@{ Nome = $k; Qtd = [int]$g[0]; Cpu = [math]::Max(0, $g[1]); Ram = $g[2] } })
+            } }
+            $d.Procs = $procsAnt
             # VPN (WARP) e DNS do bloqueador
             if ($i % 3 -eq 1) {
                 $wc = "$env:ProgramFiles\Cloudflare\Cloudflare WARP\warp-cli.exe"
@@ -97,7 +145,8 @@ $coletor = {
             $d.Warp = $vst; $d.Dns = $dns; $d.Trace = $trace
             $sync.Data = $d
         } catch { $sync.Erro = "$_" }
-        Start-Sleep -Milliseconds 900
+        if ($i % 30 -eq 0) { try { [void][ND.K]::EmptyWorkingSet([IntPtr](-1)) } catch {} }
+        Start-Sleep -Milliseconds 1000
     }
 }
 $rs = [runspacefactory]::CreateRunspace(); $rs.Open()
@@ -522,7 +571,7 @@ function Novo-IconeLogo([int]$px = 64) {
 }
 $ICONE = Novo-IconeLogo 64
 $win.Icon = $ICONE
-$VERSAO = '1.4'
+$VERSAO = '1.5'
 $ui = @{}
 $xaml.SelectNodes('//*[@*[local-name()="Name"]]') | ForEach-Object { $n = $_.GetAttribute('Name', 'http://schemas.microsoft.com/winfx/2006/xaml'); if ($n) { $ui[$n] = $win.FindName($n) } }
 
