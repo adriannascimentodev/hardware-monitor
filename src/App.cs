@@ -30,8 +30,8 @@ using Path = System.Windows.Shapes.Path;
 [assembly: AssemblyCompany("NascimentoDev")]
 [assembly: AssemblyDescription("NascimentoDev Hardware Monitor")]
 [assembly: AssemblyCopyright("MIT · NascimentoDev")]
-[assembly: AssemblyVersion("2.0.0.0")]
-[assembly: AssemblyFileVersion("2.0.0.0")]
+[assembly: AssemblyVersion("2.1.0.0")]
+[assembly: AssemblyFileVersion("2.1.0.0")]
 
 namespace ND
 {
@@ -44,7 +44,7 @@ namespace ND
 
     public class Programa
     {
-        public const string VERSAO = "2.0";
+        public const string VERSAO = "2.1";
         const string REPO = "adriannascimentodev/hardware-monitor";
         const string SITE = "https://adriannascimentodev.github.io/";
         const string PAG = "https://adriannascimentodev.github.io/hardware-monitor/";
@@ -168,7 +168,22 @@ namespace ND
                 double[] sv; if (posModo.TryGetValue(modo, out sv)) Posicionar(sv);
                 Render();
             };
-            win.Closed += delegate { Coletor.Parar = true; timer.Stop(); };
+            // ícone na bandeja (ícones ocultos): o programa não ocupa a barra de tarefas
+            var bandeja = new System.Windows.Forms.NotifyIcon();
+            try { bandeja.Icon = System.Drawing.Icon.ExtractAssociatedIcon(exe); } catch { bandeja.Icon = System.Drawing.SystemIcons.Application; }
+            bandeja.Text = "NascimentoDev Hardware Monitor";
+            Action alternar = () =>
+            {
+                if (win.IsVisible) win.Hide();
+                else { win.Show(); win.Activate(); win.Topmost = false; win.Topmost = cTopo; }
+            };
+            var menu = new System.Windows.Forms.ContextMenuStrip();
+            menu.Items.Add("Mostrar / esconder", null, delegate { alternar(); });
+            menu.Items.Add("Fechar o monitor", null, delegate { win.Close(); });
+            bandeja.ContextMenuStrip = menu;
+            bandeja.MouseClick += (s, e) => { if (e.Button == System.Windows.Forms.MouseButtons.Left) alternar(); };
+            bandeja.Visible = true;
+            win.Closed += delegate { Coletor.Parar = true; timer.Stop(); bandeja.Visible = false; bandeja.Dispose(); };
             app.Run(win);
             Environment.Exit(0);
         }
