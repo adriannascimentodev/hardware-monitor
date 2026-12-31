@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $aqui = $PSScriptRoot; $raiz = Split-Path $aqui
 $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 $wpf = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\WPF"
-$saida = Join-Path $raiz 'build\NascimentoDev-Hardware-Monitor.exe'
+$saida = Join-Path $raiz 'build\NDevBar.exe'
 New-Item -ItemType Directory -Force (Split-Path $saida) | Out-Null
 & $csc /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 "/out:$saida" "/win32icon:$raiz\icone.ico" `
   "/resource:$aqui\janela.xaml,janela.xaml" `

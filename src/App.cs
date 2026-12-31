@@ -30,8 +30,8 @@ using Path = System.Windows.Shapes.Path;
 [assembly: AssemblyCompany("NascimentoDev")]
 [assembly: AssemblyDescription("NascimentoDev Hardware Monitor")]
 [assembly: AssemblyCopyright("MIT · NascimentoDev")]
-[assembly: AssemblyVersion("2.1.0.0")]
-[assembly: AssemblyFileVersion("2.1.0.0")]
+[assembly: AssemblyVersion("2.2.0.0")]
+[assembly: AssemblyFileVersion("2.2.0.0")]
 
 namespace ND
 {
@@ -44,7 +44,7 @@ namespace ND
 
     public class Programa
     {
-        public const string VERSAO = "2.1";
+        public const string VERSAO = "2.2";
         const string REPO = "adriannascimentodev/hardware-monitor";
         const string SITE = "https://adriannascimentodev.github.io/";
         const string PAG = "https://adriannascimentodev.github.io/hardware-monitor/";
@@ -153,7 +153,8 @@ namespace ND
             exe = Process.GetCurrentProcess().MainModule.FileName;
             pasta = System.IO.Path.GetDirectoryName(exe);
             cfgArq = System.IO.Path.Combine(pasta, "config.json");
-            atalho = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "NascimentoDev Hardware Monitor.lnk");
+            atalho = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "NDev Bar.lnk");
+            try { var antigo = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(atalho), "NascimentoDev Hardware Monitor.lnk"); if (File.Exists(antigo) && !File.Exists(atalho)) File.Move(antigo, atalho); } catch { }
             LerCfg();
             MontarGauges(); MontarListas(); MontarBotoes(); MontarConfig(); MontarAvaliacao();
 
@@ -171,7 +172,7 @@ namespace ND
             // ícone na bandeja (ícones ocultos): o programa não ocupa a barra de tarefas
             var bandeja = new System.Windows.Forms.NotifyIcon();
             try { bandeja.Icon = System.Drawing.Icon.ExtractAssociatedIcon(exe); } catch { bandeja.Icon = System.Drawing.SystemIcons.Application; }
-            bandeja.Text = "NascimentoDev Hardware Monitor";
+            bandeja.Text = "NDev Bar · NascimentoDev Hardware Monitor";
             Action alternar = () =>
             {
                 if (win.IsVisible) win.Hide();
@@ -812,7 +813,7 @@ namespace ND
             FE("SobreSite").MouseLeftButtonUp += delegate { Abrir(SITE); };
             BT("BSobrePag").Click += delegate { Abrir(PAG); };
             BT("BSobreGit").Click += delegate { Abrir("https://github.com/" + REPO); };
-            Txt("SobreVer", "NascimentoDev Hardware Monitor · versão " + VERSAO);
+            Txt("SobreVer", "NascimentoDev Hardware Monitor (NDev Bar) · versão " + VERSAO);
         }
 
         void AplicarCfg()
@@ -920,8 +921,8 @@ namespace ND
         void BaixarAtualizacao()
         {
             var rel = upd; if (rel == null) return;
-            const string nomeArq = "NascimentoDev-Hardware-Monitor.exe";
-            var asset = rel.Assets.FirstOrDefault(a => { object o; return a.TryGetValue("name", out o) && Convert.ToString(o) == nomeArq; });
+            const string nomeArq = "NDevBar.exe";
+            var asset = rel.Assets.FirstOrDefault(a => { object o; return a.TryGetValue("name", out o) && (Convert.ToString(o) == nomeArq || Convert.ToString(o) == "NascimentoDev-Hardware-Monitor.exe"); });
             if (asset == null) { Abrir(PAG); Msg("Abrindo a página para baixar a versão nova."); return; }
             BT("BAtualizar").IsEnabled = false; BT("BVerificar").IsEnabled = false; Vis("UProg", true);
             var U = new Fase(); U.Nome = "baixando"; updF = U;
