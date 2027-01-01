@@ -30,8 +30,8 @@ using Path = System.Windows.Shapes.Path;
 [assembly: AssemblyCompany("NascimentoDev")]
 [assembly: AssemblyDescription("NascimentoDev Hardware Monitor")]
 [assembly: AssemblyCopyright("MIT · NascimentoDev")]
-[assembly: AssemblyVersion("2.2.0.0")]
-[assembly: AssemblyFileVersion("2.2.0.0")]
+[assembly: AssemblyVersion("2.3.0.0")]
+[assembly: AssemblyFileVersion("2.3.0.0")]
 
 namespace ND
 {
@@ -44,7 +44,7 @@ namespace ND
 
     public class Programa
     {
-        public const string VERSAO = "2.2";
+        public const string VERSAO = "2.3";
         const string REPO = "adriannascimentodev/hardware-monitor";
         const string SITE = "https://adriannascimentodev.github.io/";
         const string PAG = "https://adriannascimentodev.github.io/hardware-monitor/";
@@ -80,7 +80,7 @@ namespace ND
         Disco[] discosRef;
 
         // config
-        string pasta, cfgArq, exe, atalho;
+        string pasta, cfgArq, exe, atalho; System.Windows.Forms.NotifyIcon bandeja;
         List<string> cCirc = new List<string>(TODOS); string cModo = "full"; bool cTopo = true, cAutoUpd = true;
         List<Dictionary<string, object>> cDnsAnt = new List<Dictionary<string, object>>();
 
@@ -170,7 +170,7 @@ namespace ND
                 Render();
             };
             // ícone na bandeja (ícones ocultos): o programa não ocupa a barra de tarefas
-            var bandeja = new System.Windows.Forms.NotifyIcon();
+            bandeja = new System.Windows.Forms.NotifyIcon();
             try { bandeja.Icon = System.Drawing.Icon.ExtractAssociatedIcon(exe); } catch { bandeja.Icon = System.Drawing.SystemIcons.Application; }
             bandeja.Text = "NDev Bar · NascimentoDev Hardware Monitor";
             Action alternar = () =>
@@ -479,6 +479,7 @@ namespace ND
             BT("BTask").Click += delegate { Abrir("taskmgr.exe"); };
             BT("BPrint").Click += delegate { Abrir("ms-screenclip:"); };
             BT("BMin").Click += delegate { TrocarModo("mini"); };
+            BT("BBand").Click += delegate { win.Hide(); };
             BT("BComp").Click += delegate { TrocarModo(modo == "compact" ? "full" : "compact"); };
             BT("BEstePc").Click += delegate { Abrir("explorer.exe", "shell:MyComputerFolder"); };
             BT("BBibli").Click += delegate { Abrir("explorer.exe", "shell:Libraries"); };
@@ -532,6 +533,12 @@ namespace ND
             var d = Coletor.Atual;
             if (d != null) try { RenderFerramentas(d); } catch { }
             Render();
+            if (d != null && bandeja != null) try
+            {
+                string dica = F("NDev Bar\nRAM {0:N0}% · CPU {1:N0}%", d.RamPct, d.Cpu) + (d.Gpu.HasValue ? F(" · GPU {0:N0}%", d.Gpu.Value) : "") + "\n↓ " + FmtVel(d.Down) + "  ↑ " + FmtVel(d.Up);
+                bandeja.Text = dica.Length > 63 ? dica.Substring(0, 63) : dica;
+            }
+            catch { }
         }
 
         // ---------- VPN e bloqueador ----------
